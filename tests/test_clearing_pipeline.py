@@ -149,9 +149,20 @@ def test_settlement_draft_and_promote():
         ).status_code
         == 200
     )
+    # 双审未齐时禁止升正（BUGFIX-11）
+    early = c.post("/api/settlements/promote", headers=h, json={"period_id": pid})
+    assert early.status_code == 409
+    for user, password in (("dispatcher", "grid123"), ("trader", "bid123")):
+        vote = c.post(
+            "/api/settlements/approve",
+            headers=_auth(c, user, password),
+            json={"period_id": pid},
+        )
+        assert vote.status_code == 200
     promo = c.post("/api/settlements/promote", headers=h, json={"period_id": pid})
     assert promo.status_code == 200
     assert promo.json()["promoted"] >= 1
+    assert promo.json()["approval"]["dual_approved"] is True
 
 
 def test_viewer_cannot_close_gate():

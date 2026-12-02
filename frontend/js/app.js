@@ -95,6 +95,7 @@ createApp({
     const clearingRuns = ref([]);
     const bids = ref([]);
     const ledger = ref([]);
+    const pendingReview = ref([]);
     const congestionRows = ref([]);
     const imbalanceRows = ref([]);
     const marketDays = ref([]);
@@ -122,6 +123,10 @@ createApp({
         { label: "出清量 MWh", value: snap ? snap.total_cleared_mwh : "—" },
         { label: "快照状态", value: snap ? snap.snapshot_status : "无" },
         { label: "正式结算", value: board.value.formal_settlement_mwh + " MWh" },
+        {
+          label: "结算双审",
+          value: board.value.settlement_approval.approved_count + "/2",
+        },
         { label: "阻塞锁", value: board.value.congestion_locked ? "已锁定" : "未锁定" },
       ];
     });
@@ -164,6 +169,19 @@ createApp({
     const draftCount = computed(
       () => filteredLedger.value.filter((r) => r.entry_kind === "draft").length
     );
+    const currentApproval = computed(() => {
+      const row = filteredLedger.value.find((r) => r.period_id === selectedPeriod.value);
+      if (row && row.approval) return row.approval;
+      const per = periods.value.find((p) => p.id === selectedPeriod.value);
+      return (per && per.approval) || {
+        approved_count: 0,
+        dual_approved: false,
+        roles: [],
+        approvers: [],
+        pending_review: false,
+      };
+    });
+    const canPromote = computed(() => currentApproval.value.dual_approved === true);
     const totalEnergy = computed(() =>
       filteredLedger.value
         .filter((r) => r.entry_kind === "formal")
@@ -240,6 +258,7 @@ createApp({
     }
     async function loadLedger() {
       ledger.value = (await api.ledger()).items;
+      pendingReview.value = (await api.pendingReview()).items;
     }
     async function loadCongestion() {
       congestionRows.value = (await api.congestion()).items;
@@ -312,9 +331,23 @@ createApp({
     }
     async function doPromote() {
       try {
-        await api.post("/api/settlements/promote", { period_id: selectedPeriod.value });
+        await api.promoteSettlement(selectedPeriod.value);
         flashOk("草案已升正");
         await loadLedger();
+        await loadPeriodBoard();
+      } catch (e) {
+        flashErr(e);
+      }
+    }
+    async function doApprove() {
+      try {
+        const res = await api.approveSettlement(selectedPeriod.value);
+        flashOk(
+          `双审票 ${res.approval.approved_count}/2` +
+            (res.approval.dual_approved ? "（已齐备）" : "（待第二票）")
+        );
+        await loadLedger();
+        await loadPeriodBoard();
       } catch (e) {
         flashErr(e);
       }
@@ -395,9 +428,12 @@ createApp({
       bidGroups,
       bidForm,
       ledger,
+      pendingReview,
       filteredLedger,
       formalCount,
       draftCount,
+      currentApproval,
+      canPromote,
       totalEnergy,
       congestionRows,
       imbalanceRows,
@@ -419,6 +455,7 @@ createApp({
       doSealLatest,
       doPostFormal,
       doPromote,
+      doApprove,
       submitBid,
       barWidth,
       lockRow,

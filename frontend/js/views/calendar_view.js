@@ -9,6 +9,7 @@ export const calendarView = `
       <span>{{ p.hour_start }}–{{ p.hour_end }}</span>
       <span class="demand">{{ p.demand_mwh }} MWh</span>
       <span class="gate" :class="p.gate_state">{{ p.gate_state }}</span>
+      <span class="pill" :class="p.approval && p.approval.dual_approved ? 'formal' : 'draft'">双审 {{ p.approval ? p.approval.approved_count : 0 }}/2</span>
     </div>
   </div>
 </section>`;

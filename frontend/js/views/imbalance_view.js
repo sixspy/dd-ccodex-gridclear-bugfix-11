@@ -1,6 +1,13 @@
 export const imbalanceView = `
 <section class="view imbalance" v-if="tab===4">
   <header class="view-head"><h2>偏差考核</h2><p class="muted">草案试算与正式罚没入账</p></header>
+  <div class="approval-strip" v-if="currentApproval">
+    <strong>本时段结算双审 {{ currentApproval.approved_count }}/2</strong>
+    <span :class="currentApproval.dual_approved ? 'pill formal' : 'pill draft'">
+      {{ currentApproval.dual_approved ? '已双审' : '未齐票' }}
+    </span>
+    <span class="muted">升正与考核入账共用票数口径，缺票不改正式结算</span>
+  </div>
   <form class="inline-form" v-if="canDispatch" @submit.prevent="assessFormal">
     <select v-model.number="imbForm.period_id"><option v-for="p in periods" :key="p.id" :value="p.id">{{p.period_code}}</option></select>
     <input v-model.number="imbForm.assessed_mwh" type="number" step="0.01" placeholder="偏差电量"/>

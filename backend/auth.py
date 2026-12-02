@@ -62,6 +62,11 @@ def require_user(authorization: str | None) -> str:
     return data["u"]
 
 
+def require_user_role(username: str) -> str:
+    """取已登录用户角色（用户名须先经 require_user 校验）。"""
+    return _role(username)
+
+
 def require_trader_or_dispatcher(authorization: str | None) -> str:
     user = require_user(authorization)
     role = _role(user)

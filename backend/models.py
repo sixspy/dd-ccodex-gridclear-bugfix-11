@@ -35,6 +35,7 @@ TABLES = [
     "clearing_runs",
     "clearing_snapshots",
     "settlement_entries",
+    "settlement_approvals",
     "congestion_locks",
     "imbalance_assessments",
     "audit_logs",

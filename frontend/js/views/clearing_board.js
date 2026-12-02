@@ -10,6 +10,13 @@ export const clearingBoardView = `
     <button class="btn ghost" v-if="canDispatch" @click="doTrialRun">试算出清</button>
     <button class="btn" v-if="canDispatch" @click="doSealLatest">封存最近快照</button>
   </div>
+  <div class="approval-strip" v-if="board">
+    <strong>结算双审 {{ board.settlement_approval.approved_count }}/2</strong>
+    <span :class="board.settlement_approval.dual_approved ? 'pill formal' : 'pill draft'">
+      {{ board.settlement_approval.dual_approved ? '已双审' : '未齐票' }}
+    </span>
+    <span class="muted">正式结算只在票齐后升正，缺票时结算量为零增</span>
+  </div>
   <div class="kpi-grid" v-if="board">
     <motion-card v-for="k in boardKpis" :key="k.label" :label="k.label" :value="k.value"/>
   </div>

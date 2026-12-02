@@ -43,6 +43,11 @@ export function createApi(tokenRef) {
     snapshots: () => request("/api/snapshots"),
     sealSnapshot: (id) => request(`/api/snapshots/${id}/seal`, { method: "POST" }),
     ledger: () => request("/api/settlements/ledger"),
+    pendingReview: () => request("/api/settlements/pending_review"),
+    approveSettlement: (periodId) =>
+      request("/api/settlements/approve", { method: "POST", body: { period_id: periodId } }),
+    promoteSettlement: (periodId) =>
+      request("/api/settlements/promote", { method: "POST", body: { period_id: periodId } }),
     postFormal: (periodId) =>
       request("/api/settlements/post_formal", { method: "POST", body: { period_id: periodId } }),
     congestion: () => request("/api/congestion/status"),

@@ -160,6 +160,18 @@ CREATE TABLE IF NOT EXISTS settlement_entries(
   FOREIGN KEY(snapshot_id) REFERENCES clearing_snapshots(id)
 );
 
+CREATE TABLE IF NOT EXISTS settlement_approvals(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  period_id INTEGER NOT NULL,
+  approver TEXT NOT NULL,
+  role TEXT NOT NULL,
+  decision TEXT NOT NULL DEFAULT 'approve',
+  note TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(period_id, approver),
+  FOREIGN KEY(period_id) REFERENCES delivery_periods(id)
+);
+
 CREATE TABLE IF NOT EXISTS congestion_locks(
   period_id INTEGER PRIMARY KEY,
   locked INTEGER NOT NULL DEFAULT 0,
@@ -431,6 +443,32 @@ def sealed_snapshot_for_period(conn: sqlite3.Connection, period_id: int) -> sqli
            ORDER BY id DESC LIMIT 1""",
         (period_id,),
     ).fetchone()
+
+
+def begin_immediate(conn: sqlite3.Connection) -> None:
+    """显式抢占写事务卡位；计数读取与后续写口同处此事务。"""
+    conn.execute("BEGIN IMMEDIATE")
+
+
+def approval_status(conn: sqlite3.Connection, period_id: int) -> dict[str, Any]:
+    """结算双审票数投影：服务端计票，页面与升正口共用同一口径。"""
+    rows = conn.execute(
+        """SELECT approver, role FROM settlement_approvals
+           WHERE period_id=? AND decision='approve'
+           ORDER BY id""",
+        (period_id,),
+    ).fetchall()
+    approvers = [r["approver"] for r in rows]
+    roles = sorted({r["role"] for r in rows})
+    count = len(approvers)
+    dual = count >= 2 and len(roles) >= 2
+    return {
+        "approved_count": count,
+        "dual_approved": dual,
+        "roles": roles,
+        "approvers": approvers,
+        "pending_review": count > 0 and not dual,
+    }
 
 
 def gate_is_closed(conn: sqlite3.Connection, period_id: int) -> bool:
